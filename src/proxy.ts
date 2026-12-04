@@ -18,12 +18,12 @@ export async function proxy(request: NextRequest) {
   if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) return NextResponse.next();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const isApi = pathname.startsWith("/api/");
 
   if (!url || !anon) {
     if (process.env.NODE_ENV === "production" && process.env.AUTH_DISABLED !== "true") {
-      const msg = "Authentication is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (or AUTH_DISABLED=true for a private network).";
+      const msg = "Authentication is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or AUTH_DISABLED=true for a private network).";
       return isApi
         ? NextResponse.json({ error: msg }, { status: 503 })
         : new NextResponse(msg, { status: 503, headers: { "content-type": "text/plain" } });

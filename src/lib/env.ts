@@ -54,7 +54,7 @@ export const env = {
 
   // Auth / ops
   supabaseUrl: () => str("NEXT_PUBLIC_SUPABASE_URL"),
-  supabaseAnonKey: () => str("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+  supabaseAnonKey: () => str("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") ?? str("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
   allowedEmails: () =>
     (str("ALLOWED_EMAILS") ?? "")
       .split(",")

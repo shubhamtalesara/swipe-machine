@@ -50,7 +50,7 @@ Adding another model vendor: implement `LLMProvider` (`src/lib/ai/provider.ts`),
 ## Setup
 
 1. **Supabase** — create a project. Copy the *Transaction pooler* connection string into `DATABASE_URL`, and
-   the project URL + anon key into `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Create your
+   the project URL + publishable key into `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Create your
    user under Authentication → Users (sign-ups can stay disabled) and put your email in `ALLOWED_EMAILS`.
 2. **Environment** — `cp .env.example .env.local` and fill in keys (see comments in the file).
 3. **Schema** — `npm install && npm run db:migrate` (or `supabase db push`).

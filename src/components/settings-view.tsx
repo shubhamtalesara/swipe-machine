@@ -111,7 +111,7 @@ function Integrations({ i }: { i: IntegrationStatus }) {
     ],
     ["Grok (xAI)", i.grok, `X search discovery, triage, breakdowns, adaptation · ${i.grokModels.default}`, "XAI_API_KEY"],
     ["Transcription", Boolean(i.transcription), i.transcription ? `Provider: ${i.transcription}` : "Speech-to-text for video scripts", "DEEPGRAM_API_KEY | OPENAI_API_KEY | GROQ_API_KEY"],
-    ["Auth", i.auth, "Supabase Auth sign-in", "NEXT_PUBLIC_SUPABASE_URL / ANON_KEY"],
+    ["Auth", i.auth, "Supabase Auth sign-in", "NEXT_PUBLIC_SUPABASE_URL / PUBLISHABLE_KEY"],
     ["Daily cron", i.cronSecret, "Vercel Cron → /api/cron/daily and /api/cron/process", "CRON_SECRET"],
   ];
   return (

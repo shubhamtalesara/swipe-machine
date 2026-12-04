@@ -42,7 +42,7 @@ export function LoginForm() {
       {!supabase ? (
         <p className="text-[13px] leading-relaxed text-muted">
           Supabase Auth isn&apos;t configured. Set <code className="font-mono text-fg-2">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-          <code className="font-mono text-fg-2">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>.
+          <code className="font-mono text-fg-2">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>.
         </p>
       ) : (
         <form onSubmit={signIn} className="space-y-3">

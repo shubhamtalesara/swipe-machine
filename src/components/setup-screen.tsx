@@ -7,7 +7,7 @@ const STEPS: { name: string; purpose: string; required?: boolean }[] = [
   { name: "X_BEARER_TOKEN", purpose: "Official X API v2 app token — keyword + creator discovery and full engagement metrics." },
   { name: "XAI_API_KEY", purpose: "Grok — X search discovery, AI triage, creative breakdowns and brand adaptation." },
   { name: "DEEPGRAM_API_KEY / OPENAI_API_KEY / GROQ_API_KEY", purpose: "Speech-to-text for video transcripts (Deepgram adds speaker separation)." },
-  { name: "NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY", purpose: "Supabase Auth sign-in (required in production)." },
+  { name: "NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", purpose: "Supabase Auth sign-in (required in production)." },
   { name: "CRON_SECRET", purpose: "Protects the daily /api/cron/* endpoints called by Vercel Cron." },
 ];
 
