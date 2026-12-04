@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/* Swipe Machine — dark editorial theme */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-bg: #0a0a0b;
+  --color-surface: #111113;
+  --color-surface-2: #17171a;
+  --color-surface-3: #1e1e22;
+  --color-line: #232327;
+  --color-line-strong: #2e2e34;
+  --color-fg: #ededee;
+  --color-fg-2: #b4b4ba;
+  --color-muted: #7c7c85;
+  --color-faint: #55555c;
+  --color-accent: #d6f84c;
+  --color-accent-fg: #0a0a0b;
+  --color-like: #ff5c7a;
+  --color-chart: #7f9c14; /* validated: dark-surface lightness band + 3:1 contrast */
+  --color-ai: #9db4ff;
+  --color-ok: #5fd39a;
+  --color-warn: #f2b84b;
+  --color-bad: #ff6b6b;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Native select / date inputs in dark mode */
+select,
+input[type="date"] {
+  color-scheme: dark;
+}
