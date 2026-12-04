@@ -1,3 +1,11 @@
+/**
+ * Database schema, applied automatically on first use (see ./schema.ts).
+ * Append new migrations to the end of this list; never edit an applied one.
+ */
+export const MIGRATIONS: { name: string; sql: string }[] = [
+  {
+    name: "0001_init.sql",
+    sql: `
 -- Swipe Machine — initial schema
 -- Works on Supabase (Postgres 15+) and plain Postgres.
 -- All access happens server-side through DATABASE_URL; RLS is enabled with no
@@ -280,3 +288,6 @@ insert into discovery_queries (label, query) values
   ('Creative breakdowns', '("creative breakdown" OR "ad breakdown" OR "creative strategy" OR "creative strategist")'),
   ('Viral product marketing', '("viral product" OR "tiktok shop" OR "went viral") (ad OR brand OR product) (sales OR revenue OR sold)')
 on conflict do nothing;
+`,
+  },
+];

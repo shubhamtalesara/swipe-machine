@@ -1,29 +1,27 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, safeEqual, sessionToken } from "@/lib/session";
 
 /**
  * Auth gate (Next.js 16 "proxy", formerly middleware).
- *  - Supabase Auth when NEXT_PUBLIC_SUPABASE_URL / ANON_KEY are set; optional
- *    ALLOWED_EMAILS allow-list.
- *  - Without Supabase configured: open in development; in production every
- *    request is refused unless AUTH_DISABLED=true (prevents accidentally
- *    exposing a dashboard that spends your API credits).
+ *  - APP_PASSWORD set: everything requires the password (login at /login).
+ *  - APP_PASSWORD unset: open in development; in production every request is
+ *    refused unless AUTH_DISABLED=true, so a dashboard that spends your API
+ *    credits is never exposed by accident.
  *  - /api/cron/* is protected separately by CRON_SECRET.
  */
 
-const PUBLIC_PREFIXES = ["/login", "/auth/", "/api/cron/", "/api/health"];
+const PUBLIC_PREFIXES = ["/login", "/api/login", "/api/logout", "/api/cron/", "/api/health"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) return NextResponse.next();
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const password = process.env.APP_PASSWORD?.trim();
   const isApi = pathname.startsWith("/api/");
 
-  if (!url || !anon) {
+  if (!password) {
     if (process.env.NODE_ENV === "production" && process.env.AUTH_DISABLED !== "true") {
-      const msg = "Authentication is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or AUTH_DISABLED=true for a private network).";
+      const msg = "Set APP_PASSWORD in your hosting environment variables, then redeploy.";
       return isApi
         ? NextResponse.json({ error: msg }, { status: 503 })
         : new NextResponse(msg, { status: 503, headers: { "content-type": "text/plain" } });
@@ -31,41 +29,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  let response = NextResponse.next({ request });
-  const supabase = createServerClient(url, anon, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll(cookiesToSet, headers) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
-      },
-    },
-  });
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
+  const cookie = request.cookies.get(SESSION_COOKIE)?.value ?? "";
+  if (cookie && safeEqual(cookie, await sessionToken(password))) return NextResponse.next();
 
-  if (!user) {
-    if (isApi) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-    const login = request.nextUrl.clone();
-    login.pathname = "/login";
-    login.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
-    return NextResponse.redirect(login);
-  }
-
-  const allowed = (process.env.ALLOWED_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  if (allowed.length && !allowed.includes((user.email ?? "").toLowerCase())) {
-    if (isApi) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
-    const login = request.nextUrl.clone();
-    login.pathname = "/login";
-    login.search = "?error=not_allowed";
-    return NextResponse.redirect(login);
-  }
-  return response;
+  if (isApi) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const login = request.nextUrl.clone();
+  login.pathname = "/login";
+  login.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + request.nextUrl.search)}`;
+  return NextResponse.redirect(login);
 }
 
 export const config = {

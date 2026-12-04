@@ -16,7 +16,22 @@ export function isDbConfigured() {
   return Boolean(env.databaseUrl());
 }
 
-function connect(url: string) {
+/**
+ * Strip query parameters (e.g. `?sslmode=require&supa=…` from Supabase/Vercel
+ * strings): postgres.js would forward unknown ones to the server as settings.
+ */
+export function cleanDatabaseUrl(raw: string) {
+  try {
+    const u = new URL(raw);
+    u.search = "";
+    return u.toString();
+  } catch {
+    return raw;
+  }
+}
+
+function connect(raw: string) {
+  const url = cleanDatabaseUrl(raw);
   const local = /localhost|127\.0\.0\.1/.test(url);
   return postgres(url, {
     max: Number(process.env.DATABASE_POOL_SIZE ?? 5),

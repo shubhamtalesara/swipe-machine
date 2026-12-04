@@ -75,7 +75,7 @@ export function CreatorsView() {
       </div>
       {meta && !meta.integrations.xApi && (
         <p className="mb-3 text-[12px] text-muted">
-          Profile details (bio, followers) are filled in from the X API. Without <code className="font-mono">X_BEARER_TOKEN</code>, manually added creators are
+          Profile details (bio, followers) are filled in from the X API. Without an X API token, manually added creators are
           pulled through Grok X search and show handle-only until one of their posts is discovered.
         </p>
       )}

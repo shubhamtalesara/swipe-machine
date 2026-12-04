@@ -74,7 +74,7 @@ export function AdaptPanel({
       )}
       {readiness && !readiness.grokConfigured && (
         <p className="text-[12.5px] text-muted">
-          Pending integration — set <code className="font-mono text-fg-2">XAI_API_KEY</code> on the server.
+          Pending integration — add your xAI key in <Link href="/settings#keys" className="text-fg-2 underline decoration-faint underline-offset-2 hover:text-accent">Settings → API keys</Link>.
         </p>
       )}
       {!transcript && <p className="text-[12.5px] text-muted">Adaptation needs a completed transcript of this video.</p>}

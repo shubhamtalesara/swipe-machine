@@ -6,7 +6,7 @@ import { api } from "@/lib/client/api";
 import { useApi } from "@/lib/client/use-api";
 import type { DiscoveryQueryDTO, JobRunDTO } from "@/lib/db/types";
 import type { AdaptationSettings, DiscoverySettings, ProcessingSettings } from "@/lib/db/settings";
-import type { IntegrationStatus } from "@/lib/env";
+import type { IntegrationStatus, StorableKey } from "@/lib/env";
 import { cn, dateTime, timeAgo } from "@/lib/utils";
 import { useMeta } from "./meta-context";
 import { Badge, Button, Field, Input, Spinner, Switch, Textarea } from "./ui";
@@ -29,6 +29,7 @@ export function SettingsView() {
   return (
     <div className="mx-auto max-w-[920px] space-y-12 px-6 py-8">
       <h1 className="text-[20px] font-semibold tracking-tight">Settings</h1>
+      <ApiKeysSection i={data.integrations} onSaved={reload} />
       <Integrations i={data.integrations} />
       <DiscoverySection initial={data.discovery} onSaved={reload} />
       <QueriesSection />
@@ -99,9 +100,88 @@ function NumberInput({ value, onChange, min = 0, max }: { value: number; onChang
 }
 
 // ---------------------------------------------------------------------------
+const KEY_FIELDS: { key: StorableKey; label: string; hint: string; where: string }[] = [
+  { key: "XAI_API_KEY", label: "xAI (Grok)", hint: "Finds posts on X, scores them, writes breakdowns and adaptations.", where: "console.x.ai → API Keys" },
+  { key: "DEEPGRAM_API_KEY", label: "Deepgram", hint: "Turns video audio into transcripts, with speakers.", where: "console.deepgram.com → API Keys" },
+  { key: "X_BEARER_TOKEN", label: "X API (optional)", hint: "Paid X developer access: extra search + view counts.", where: "developer.x.com → your app → Bearer Token" },
+  { key: "OPENAI_API_KEY", label: "OpenAI (optional)", hint: "Transcription alternative to Deepgram.", where: "platform.openai.com → API keys" },
+  { key: "GROQ_API_KEY", label: "Groq (optional)", hint: "Transcription alternative to Deepgram.", where: "console.groq.com → API Keys" },
+];
+
+function ApiKeysSection({ i, onSaved }: { i: IntegrationStatus; onSaved: () => void }) {
+  const [values, setValues] = useState<Partial<Record<StorableKey, string>>>({});
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const dirty = Object.values(values).some((v) => v && v.trim());
+
+  const send = async (patch: Partial<Record<StorableKey, string>>) => {
+    setSaving(true);
+    setMsg(null);
+    try {
+      await api("/api/settings/keys", { method: "PUT", json: patch });
+      setValues({});
+      setMsg("Saved");
+      onSaved();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Section
+      id="keys"
+      title="API keys"
+      description="Paste your keys here. They’re stored in your database and only used on the server — they’re never shown again or sent to the browser."
+    >
+      <div className="divide-y divide-line rounded-lg border border-line">
+        {KEY_FIELDS.map((f) => {
+          const source = i.keys[f.key];
+          return (
+            <div key={f.key} className="grid gap-2 px-4 py-3 md:grid-cols-[200px_1fr] md:items-center md:gap-4">
+              <div>
+                <div className="flex items-center gap-2 text-[13px] text-fg">
+                  <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", source ? "bg-ok" : "bg-faint")} />
+                  {f.label}
+                </div>
+                <div className="mt-0.5 text-[11.5px] leading-snug text-muted">{f.hint}</div>
+                <div className="mt-0.5 text-[11px] text-faint">{f.where}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={values[f.key] ?? ""}
+                  onChange={(e) => setValues((p) => ({ ...p, [f.key]: e.target.value }))}
+                  placeholder={source === "env" ? "Set in hosting environment variables" : source ? "Saved ••••••••  (paste to replace)" : "Paste key"}
+                  disabled={source === "env"}
+                  className="min-w-0 flex-1 font-mono"
+                />
+                {source === "settings" && (
+                  <Button size="icon" variant="ghost" onClick={() => send({ [f.key]: "" })} disabled={saving} aria-label={`Remove ${f.label} key`}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-5 flex items-center gap-3">
+        <Button variant="primary" onClick={() => send(values)} loading={saving} disabled={!dirty}>
+          Save keys
+        </Button>
+        {msg && <span className={cn("text-[12px]", msg === "Saved" ? "text-ok" : "text-bad")}>{msg}</span>}
+      </div>
+    </Section>
+  );
+}
+
 function Integrations({ i }: { i: IntegrationStatus }) {
   const rows: [string, boolean, string, string][] = [
-    ["Database", i.database, "Supabase / Postgres", "DATABASE_URL"],
+    ["Database", i.database, "Postgres (e.g. Supabase)", "DATABASE_URL"],
     ["X API v2", i.xApi, "Keyword + creator discovery, full metrics (likes, reposts, views)", "X_BEARER_TOKEN"],
     [
       "X embed fallback",
@@ -111,11 +191,11 @@ function Integrations({ i }: { i: IntegrationStatus }) {
     ],
     ["Grok (xAI)", i.grok, `X search discovery, triage, breakdowns, adaptation · ${i.grokModels.default}`, "XAI_API_KEY"],
     ["Transcription", Boolean(i.transcription), i.transcription ? `Provider: ${i.transcription}` : "Speech-to-text for video scripts", "DEEPGRAM_API_KEY | OPENAI_API_KEY | GROQ_API_KEY"],
-    ["Auth", i.auth, "Supabase Auth sign-in", "NEXT_PUBLIC_SUPABASE_URL / PUBLISHABLE_KEY"],
+    ["Password", i.auth, "Sign-in password for this dashboard", "APP_PASSWORD"],
     ["Daily cron", i.cronSecret, "Vercel Cron → /api/cron/daily and /api/cron/process", "CRON_SECRET"],
   ];
   return (
-    <Section title="Integrations" description="Keys live only in server-side environment variables and are never sent to the browser. Anything not connected is labelled “Pending integration” across the app.">
+    <Section title="Integrations" description="What’s connected right now. Anything not connected is labelled “Pending integration” across the app.">
       <div className="divide-y divide-line rounded-lg border border-line">
         {rows.map(([name, ok, desc, envName]) => (
           <div key={name} className="flex items-center gap-4 px-4 py-2.5">

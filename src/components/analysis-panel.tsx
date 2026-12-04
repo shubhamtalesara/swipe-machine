@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { formatTimestamp } from "@/lib/analysis/prompts";
@@ -44,7 +45,7 @@ export function AnalysisPanel({ item, onUpdated, grokReady }: { item: CreativeDe
       <>
         {header}
         <p className="text-[13px] text-muted">
-          Pending integration — set <code className="font-mono text-fg-2">XAI_API_KEY</code> on the server to enable Grok creative breakdowns.
+          Pending integration — add your xAI key in <Link href="/settings#keys" className="text-fg-2 underline decoration-faint underline-offset-2 hover:text-accent">Settings → API keys</Link> to enable Grok creative breakdowns.
         </p>
       </>
     );

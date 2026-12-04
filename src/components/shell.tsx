@@ -92,7 +92,7 @@ function Sidebar() {
             </div>
           </div>
           {meta.integrations.auth && (
-            <form action="/auth/signout" method="post">
+            <form action="/api/logout" method="post">
               <button className="cursor-pointer text-[12px] text-faint hover:text-fg-2">Sign out</button>
             </form>
           )}

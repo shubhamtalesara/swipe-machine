@@ -16,7 +16,9 @@ async function main() {
   const { runJob } = await import("../src/lib/jobs/runner");
   const { addPostByUrl } = await import("../src/lib/discovery/engine");
   const { db } = await import("../src/lib/db/client");
+  const { prepareRuntime } = await import("../src/lib/runtime");
   try {
+    await prepareRuntime();
     if (cmd === "add") {
       if (!arg) throw new Error("Usage: npm run job -- add <x post url>");
       console.log(await addPostByUrl(arg));

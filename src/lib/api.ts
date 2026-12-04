@@ -5,6 +5,7 @@ import { DatabaseNotConfiguredError } from "@/lib/db/client";
 import { AdaptationNotConfiguredError } from "@/lib/adaptation/service";
 import { ProviderNotConfiguredError } from "@/lib/ai";
 import { errorMessage } from "@/lib/http";
+import { prepareRuntime } from "@/lib/runtime";
 
 export class ApiError extends Error {
   constructor(
@@ -21,6 +22,7 @@ export function handler<Ctx>(fn: (req: Request, ctx: Ctx) => Promise<unknown>) {
   return async (req: Request, ctx: Ctx) => {
     await connection();
     try {
+      await prepareRuntime();
       const out = await fn(req, ctx);
       return out instanceof Response ? out : NextResponse.json(out ?? { ok: true });
     } catch (err) {

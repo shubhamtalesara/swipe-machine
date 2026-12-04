@@ -119,3 +119,15 @@ describe("model output parsing", () => {
     expect(transcriptForPrompt("x", [{ start: 0, end: 2.5, speaker: "Speaker 1", text: "Hey" }])).toBe("[0:00-0:02] Speaker 1: Hey");
   });
 });
+
+describe("password session", () => {
+  it("derives a stable token per password and compares safely", async () => {
+    const { sessionToken, safeEqual } = await import("@/lib/session");
+    const a = await sessionToken("hunter2");
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(await sessionToken("hunter2")).toBe(a);
+    expect(await sessionToken("hunter3")).not.toBe(a);
+    expect(safeEqual(a, a)).toBe(true);
+    expect(safeEqual(a, a.slice(1))).toBe(false);
+  });
+});

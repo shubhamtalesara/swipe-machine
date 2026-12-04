@@ -30,7 +30,7 @@ src/
   app/(app)/…            Library, creative detail, swipe file, creators, settings (client UI)
   app/api/…              Route handlers (JSON) — all secrets stay server-side
   app/api/cron/…         Vercel Cron entry points (CRON_SECRET)
-  proxy.ts               Supabase Auth gate (+ ALLOWED_EMAILS)
+  proxy.ts               Password gate (APP_PASSWORD, signed cookie)
   lib/x/                 X data layer: official API v2 client, embed fallback, normalization
   lib/discovery/         Engine (search, Grok search, creator pulls, network), ingest, scoring
   lib/transcription/     Provider interface + Deepgram / OpenAI / Groq, status management
@@ -38,8 +38,8 @@ src/
   lib/analysis/          Triage + creative-breakdown prompts and service
   lib/adaptation/        Prompt templating + adaptation service (your prompt, configurable)
   lib/jobs/runner.ts     Job orchestration with overlap guard, time budget and persisted logs
-  lib/db/                Postgres access (postgres.js) + typed repositories
-supabase/migrations/     Schema (RLS on, no public policies)
+  lib/db/                Postgres access (postgres.js), typed repositories, schema migrations
+                         (applied automatically on first request; RLS on, no public policies)
 scripts/                 db:migrate, CLI job runner
 ```
 
@@ -47,24 +47,37 @@ Adding another model vendor: implement `LLMProvider` (`src/lib/ai/provider.ts`),
 `src/lib/ai/index.ts`, and select it per task with `AI_PROVIDER_ANALYSIS` / `AI_PROVIDER_ADAPTATION` /
 `AI_PROVIDER_TRIAGE`.
 
-## Setup
+## Setup (about 5 minutes)
 
-1. **Supabase** — create a project. Copy the *Transaction pooler* connection string into `DATABASE_URL`, and
-   the project URL + publishable key into `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Create your
-   user under Authentication → Users (sign-ups can stay disabled) and put your email in `ALLOWED_EMAILS`.
-2. **Environment** — `cp .env.example .env.local` and fill in keys (see comments in the file).
-3. **Schema** — `npm install && npm run db:migrate` (or `supabase db push`).
-4. **Run** — `npm run dev`, open http://localhost:3000, click **Run discovery**.
-5. **Deploy** — import the repo into Vercel, add the same env vars plus `CRON_SECRET`. `vercel.json` schedules
-   the two daily crons. Cron/job routes use `maxDuration = 300` (Fluid compute); each run also has a time budget
-   and continues where it left off next time.
+1. **Database** — create a free [Supabase](https://supabase.com) project. Click **Connect** → copy the
+   **Transaction pooler** link and replace `[YOUR-PASSWORD]` with your database password. That's `DATABASE_URL`.
+   You don't need to run any SQL or create users: the app creates its own tables on first use.
+2. **Deploy** — import this repo into [Vercel](https://vercel.com/new) and add 3 environment variables:
 
-Long backfills can run without time limits from any machine: `npm run job -- daily` (or `discover`, `refresh`,
-`process`, `add <post url>`).
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | the link from step 1 |
+   | `APP_PASSWORD` | any password — you'll type it to open the dashboard |
+   | `CRON_SECRET` | any long random text (lets the daily auto-refresh run) |
+
+3. **Open the site**, sign in with your password, go to **Settings → API keys** and paste your
+   **xAI** key (console.x.ai) and **Deepgram** key (console.deepgram.com). Then click **Run discovery**.
+
+`vercel.json` schedules the two daily jobs. Job routes use `maxDuration = 300`; each run has a time budget and
+continues where it left off next time.
+
+Keys pasted in Settings are stored in your database and only read on the server; they are never sent back to
+the browser. You can also set any of them as environment variables instead (`XAI_API_KEY`, `DEEPGRAM_API_KEY`,
+`X_BEARER_TOKEN`, `OPENAI_API_KEY`, `GROQ_API_KEY`) — an environment variable wins over a saved key. All other
+optional settings are listed in `.env.example`.
+
+**Running locally:** `cp .env.example .env.local`, fill in `DATABASE_URL` (any Postgres works), `npm install`,
+`npm run dev`. Without `APP_PASSWORD` the dashboard is open in development. Long backfills can run without time
+limits from any machine: `npm run job -- daily` (or `discover`, `refresh`, `process`, `add <post url>`).
 
 ### Data access & compliance
 
-- **X API v2** (official, `X_BEARER_TOKEN`) is the primary source: recent search covers the last 7 days, so the
+- **X API v2** (official, `X_BEARER_TOKEN`, optional and paid) is the most complete source: recent search covers the last 7 days, so the
   library builds up day by day. API usage is billed by X — `X_SEARCH_MAX_PAGES` and the topic list control
   volume. `min_faves` is not an API operator, so the like threshold is applied after fetching.
 - **Grok X search** (official xAI API, `XAI_API_KEY`) is an alternative/extra discovery source; results are

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Clapperboard, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -254,8 +255,7 @@ function NoDataHint() {
         </>
       ) : (
         <>
-          No discovery source is connected yet. Set <code className="font-mono text-fg-2">X_BEARER_TOKEN</code> and/or{" "}
-          <code className="font-mono text-fg-2">XAI_API_KEY</code> on the server{i.xEmbedFallback ? ", or add individual posts by URL with Add post" : ""}.
+          No discovery source is connected yet. Add your xAI key in <Link href="/settings#keys" className="text-fg-2 underline decoration-faint underline-offset-2 hover:text-accent">Settings → API keys</Link>{i.xEmbedFallback ? ", or add individual posts by URL with Add post" : ""}.
         </>
       )}
     </>

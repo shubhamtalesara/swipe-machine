@@ -5,9 +5,28 @@ import "server-only";
  * secrets from here so nothing secret can be bundled into client code.
  */
 
+/** API keys you can paste in Settings instead of setting environment variables. */
+export const STORABLE_KEYS = ["XAI_API_KEY", "DEEPGRAM_API_KEY", "X_BEARER_TOKEN", "OPENAI_API_KEY", "GROQ_API_KEY"] as const;
+export type StorableKey = (typeof STORABLE_KEYS)[number];
+
+// Filled from the database by lib/runtime.ts on every request (server-only, never sent to the browser).
+let storedKeys: Partial<Record<StorableKey, string>> = {};
+export function setStoredKeys(keys: Partial<Record<StorableKey, string>>) {
+  storedKeys = keys;
+}
+
 function str(name: string): string | undefined {
   const v = process.env[name];
-  return v && v.trim() !== "" ? v.trim() : undefined;
+  if (v && v.trim() !== "") return v.trim();
+  const s = storedKeys[name as StorableKey];
+  return s && s.trim() !== "" ? s.trim() : undefined;
+}
+
+/** Where a key comes from: environment variable, saved in Settings, or missing. */
+export function keySource(name: StorableKey): "env" | "settings" | null {
+  if (process.env[name]?.trim()) return "env";
+  if (storedKeys[name]?.trim()) return "settings";
+  return null;
 }
 
 function bool(name: string, fallback: boolean): boolean {
@@ -19,7 +38,7 @@ function bool(name: string, fallback: boolean): boolean {
 export type TranscriptionProviderId = "deepgram" | "openai" | "groq";
 
 export const env = {
-  databaseUrl: () => str("DATABASE_URL"),
+  databaseUrl: () => str("DATABASE_URL") ?? str("POSTGRES_URL"),
 
   // X / Twitter
   xBearerToken: () => str("X_BEARER_TOKEN"),
@@ -53,13 +72,7 @@ export const env = {
   groqApiKey: () => str("GROQ_API_KEY"),
 
   // Auth / ops
-  supabaseUrl: () => str("NEXT_PUBLIC_SUPABASE_URL"),
-  supabaseAnonKey: () => str("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") ?? str("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
-  allowedEmails: () =>
-    (str("ALLOWED_EMAILS") ?? "")
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
+  appPassword: () => str("APP_PASSWORD"),
   cronSecret: () => str("CRON_SECRET"),
 };
 
@@ -80,7 +93,8 @@ export function integrationStatus() {
       search: env.xaiSearchModel(),
     },
     transcription: tp && tpKey ? tp : null,
-    auth: Boolean(env.supabaseUrl() && env.supabaseAnonKey()),
+    auth: Boolean(env.appPassword()),
+    keys: Object.fromEntries(STORABLE_KEYS.map((k) => [k, keySource(k)])) as Record<StorableKey, "env" | "settings" | null>,
     cronSecret: Boolean(env.cronSecret()),
   };
 }
